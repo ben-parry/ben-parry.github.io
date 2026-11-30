@@ -440,7 +440,7 @@ const Reader = (() => {
       $('office').dataset.office = office;
       $('bcp-day').textContent = r.title.length ? r.title.join(' · ') : `Collect: ${r.collects.map(c => c.name).join(', ')}`;
     } catch {
-      $('office').innerHTML = '<p>The Prayer Book could not be opened. Please check your connection and try again.</p>';
+      $('office').innerHTML = '<p>Common Prayer could not be opened. Please check your connection and try again.</p>';
       $('office').dataset.office = '';
     }
   }

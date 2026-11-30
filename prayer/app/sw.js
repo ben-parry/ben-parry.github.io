@@ -1,8 +1,9 @@
 // Keeps the app itself available without a connection.
 // Scripture is never stored here; Crossway's terms limit caching of ESV text.
-const CACHE = 'prayer-app-v2';
+const CACHE = 'prayer-app-v3';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'bell.js', 'books.js', 'config.js', 'store.js', 'bcp.js', 'manifest.webmanifest',
-  'bcp/office.json', 'bcp/psalter.json',
+  'bcp/office.json', 'bcp/psalter.json', 'fonts/fonts.css', 'fonts/stix-two-math-latin-400-normal.woff2',
+  'fonts/stix-two-text-latin-400-italic.woff2', 'fonts/stix-two-text-latin-500-normal.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -22,7 +23,7 @@ self.addEventListener('fetch', e => {
     }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('index.html'))));
     return;
   }
-  if (url.hostname.endsWith('fonts.googleapis.com') || url.hostname.endsWith('fonts.gstatic.com')) {
+  if (false && url.hostname.endsWith('fonts.googleapis.com') || url.hostname.endsWith('fonts.gstatic.com')) {
     e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(r => {
       const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r;
     })));

@@ -14,7 +14,7 @@
   --rule: #dedad1;
   --rubric: #8a2d27;
   --tab-h: 64px;
-  --serif: "Literata", "Iowan Old Style", "Palatino", Georgia, serif;
+  --serif: "Prayer Serif", "STIX Two Math", "STIX Two Text", "Iowan Old Style", Georgia, serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -78,16 +78,26 @@ nav.tabs {
   border-top: 1px solid var(--rule);
 }
 nav.tabs a {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  color: var(--ink-2); text-decoration: none; font-size: 13px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  color: var(--ink-2); text-decoration: none; font-size: 13px; letter-spacing: 0.02em;
 }
-nav.tabs a svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.4; }
+nav.tabs a svg { width: 28px; height: 28px; stroke: currentColor; fill: none; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+nav.tabs a svg circle { fill: currentColor; stroke: none; }
+nav.tabs a svg .accent { transition: fill .2s, stroke .2s; }
+nav.tabs a span { position: relative; padding-bottom: 5px; }
+nav.tabs a span::after {
+  content: ""; position: absolute; left: 50%; bottom: 0; width: 0; height: 2px; border-radius: 2px;
+  background: var(--rubric); transform: translateX(-50%); transition: width .2s;
+}
 nav.tabs a.on { color: var(--ink); }
+nav.tabs a.on span::after { width: 26px; }
+nav.tabs a.on svg [class="accent"] { stroke: var(--rubric); }
+nav.tabs a.on svg path.accent[d$="Z"] { fill: var(--rubric); }
 body.sitting nav.tabs { display: none; }
 
 /* ---------- timer ---------- */
 .clock {
-  font-size: clamp(76px, 26vw, 132px); line-height: 1; font-weight: 300;
+  font-size: clamp(76px, 26vw, 132px); line-height: 1; font-weight: 400;
   font-variant-numeric: tabular-nums lining-nums; letter-spacing: -0.03em;
   margin: 18px 0 6px; white-space: nowrap;
 }
