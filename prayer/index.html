@@ -4,118 +4,41 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Prayer</title>
-<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1b1a18" media="(prefers-color-scheme: dark)">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Prayer">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="manifest" href="manifest.webmanifest">
+<meta name="description" content="A quiet companion for daily prayer: a bell timer, the ESV Bible, the 1662 Book of Common Prayer for today, and a simple daily notebook.">
+<meta name="theme-color" content="#f6f5f1">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<script>
+  // The Home Screen app opens straight into the app, not this page.
+  if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) location.replace('app/');
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,300..600;1,7..72,400&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,500&display=swap">
+<style>
+  :root { --paper: #f6f5f1; --ink: #26241f; --ink-2: #6b675e; --gold: #e2c285; }
+  @media (prefers-color-scheme: dark) { :root { --paper: #1b1a18; --ink: #e9e5dc; --ink-2: #a39d91; --gold: #d9b66f; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 19px/1.6 "Literata", Georgia, serif; -webkit-text-size-adjust: 100%; }
+  main { max-width: 640px; padding: clamp(64px, 18vh, 200px) max(24px, 7vw) 80px; }
+  h1 { font-weight: 400; font-size: clamp(38px, 7vw, 52px); line-height: 1.1; margin: 0 0 28px; }
+  p { margin: 0 0 22px; max-width: 34em; }
+  .get { display: inline-block; margin-top: 12px; background: var(--gold); color: #1b1a18; text-decoration: none; font-size: 22px; padding: 10px 18px; }
+  .get:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .how { color: var(--ink-2); font-size: 15px; margin-top: 26px; }
+  footer { color: var(--ink-2); font-size: 13px; margin-top: 48px; }
+  footer a { color: inherit; }
+</style>
 </head>
 <body>
 <main>
-
-  <!-- ================= PRAY ================= -->
-  <section class="view" id="v-pray" aria-labelledby="pray-h">
-    <h1 id="pray-h" class="setup-only">Be still</h1>
-    <p class="sub setup-only">“Be still, and know that I am God.” Psalm 46:10</p>
-
-    <div class="clock" id="clock" aria-live="off">20:00</div>
-    <p class="phase" id="phase"></p>
-    <div class="track" aria-hidden="true"><i id="bar"></i></div>
-
-    <ul class="settings" id="settings">
-      <li><span class="lab">Length</span>
-        <span class="step" data-k="duration"><button aria-label="Shorter">−</button><output></output><button aria-label="Longer">+</button></span></li>
-      <li><span class="lab">Warm-up<small>Time to settle before the first bell</small></span>
-        <span class="step" data-k="warmup"><button aria-label="Less">−</button><output></output><button aria-label="More">+</button></span></li>
-      <li><span class="lab">Starting bell<small>Number of strikes</small></span>
-        <span class="step" data-k="startStrikes"><button aria-label="Fewer">−</button><output></output><button aria-label="More">+</button></span></li>
-      <li><span class="lab">Interval bells<small>How often a bell sounds</small></span>
-        <span class="step" data-k="interval"><button aria-label="Less often">−</button><output></output><button aria-label="More often">+</button></span></li>
-      <li><span class="lab">Interval strikes<small>Number of strikes each time</small></span>
-        <span class="step" data-k="intervalStrikes"><button aria-label="Fewer">−</button><output></output><button aria-label="More">+</button></span></li>
-      <li><span class="lab">Ending bell<small>Number of strikes</small></span>
-        <span class="step" data-k="endStrikes"><button aria-label="Fewer">−</button><output></output><button aria-label="More">+</button></span></li>
-    </ul>
-
-    <div class="row controls">
-      <button class="btn solid" id="start">Begin</button>
-      <button class="btn" id="pause" hidden>Pause</button>
-      <button class="btn quiet" id="stop" hidden>End</button>
-      <button class="link setup-only" id="test">Hear the bell</button>
-    </div>
-    <p class="log muted small setup-only" id="log"></p>
-  </section>
-
-  <!-- ================= READ ================= -->
-  <section class="view" id="v-read" aria-label="Bible">
-    <div class="readbar" id="readbar">
-      <button class="ref" id="ref">John 1</button><span class="muted small" aria-hidden="true">ESV</span>
-      <button class="iconbtn" id="smaller" aria-label="Smaller text">A−</button>
-      <button class="iconbtn" id="larger" aria-label="Larger text">A+</button>
-    </div>
-    <div id="keysetup" class="empty" hidden>
-      <h2 style="margin-top:0">Add your ESV key</h2>
-      <p>The ESV text is provided by Crossway through their free, non-commercial ESV API. It needs a personal key.</p>
-      <ol>
-        <li>Create an account at <a href="https://api.esv.org/account/create-application/">api.esv.org</a>.</li>
-        <li>Create an application (any name, such as “Prayer”).</li>
-        <li>Paste the key here.</li>
-      </ol>
-      <input class="field" id="keyfield" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ESV API key">
-      <div class="row" style="margin-top:12px"><button class="btn solid" id="keysave">Save key</button></div>
-    </div>
-    <article class="scripture" id="text"></article>
-    <div class="chapnav" id="chapnav">
-      <button class="btn quiet" id="prev">← Previous</button>
-      <button class="btn quiet" id="next">Next →</button>
-    </div>
-    <p class="copyright">Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved. The ESV text may not be quoted in any publication made available to the public by a Creative Commons license. The ESV may not be translated into any other language. <a href="https://www.esv.org">www.esv.org</a></p>
-    <p class="small"><button class="link" id="keychange">Change ESV key</button></p>
-  </section>
-
-  <!-- ================= NOTES ================= -->
-  <section class="view" id="v-notes" aria-labelledby="note-h">
-    <div class="date-head">
-      <h1 id="note-h">Today</h1>
-      <button class="link" id="totoday" hidden>Back to today</button>
-    </div>
-    <p class="sub" id="note-sub"></p>
-    <textarea class="note" id="note" placeholder="Write here…" aria-labelledby="note-h"></textarea>
-    <p class="saved" id="saved"></p>
-    <div class="row"><button class="btn" id="export">Download all notes (CSV)</button></div>
-    <h2>Earlier days</h2>
-    <ul class="entries" id="entries"></ul>
-    <p class="muted small" id="noentries">Earlier notes will gather here, one for each day.</p>
-  </section>
+  <h1>Prayer</h1>
+  <p>A quiet companion for daily prayer. It keeps time with a church bell, opens the Bible in the English Standard Version, and sets out Morning and Evening Prayer from the 1662 Book of Common Prayer for each day of the year.</p>
+  <p>There is also a simple notebook that opens to today’s date, and a record of your times of prayer. Everything you write stays on your own phone, and you can download it at any time. There are no accounts and no advertisements.</p>
+  <a class="get" href="app/">Get the App</a>
+  <p class="how">On iPhone, open the app in Safari, tap Share, then Add to Home Screen.</p>
+  <footer>Scripture quotations are from the ESV® Bible, © 2001 by Crossway. Used by permission. <a href="https://www.esv.org">esv.org</a></footer>
 </main>
-
-<!-- book picker -->
-<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-h">
-  <div class="sheet-in">
-    <div class="sheet-head"><h2 id="sheet-h">Books</h2><button class="link" id="sheetclose">Close</button></div>
-    <div class="seg"><button id="seg-ot">Old Testament</button><button id="seg-nt">New Testament</button></div>
-    <ul class="books" id="books"></ul>
-  </div>
-</div>
-
-<nav class="tabs" aria-label="Sections">
-  <a href="#pray" data-v="pray"><svg viewBox="0 0 24 24"><path d="M12 3v2M8 9a4 4 0 0 1 8 0v4l2 3H6l2-3z"/><path d="M10.5 19a1.5 1.5 0 0 0 3 0"/></svg>Pray</a>
-  <a href="#read" data-v="read"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5zM12 6v14"/></svg>Read</a>
-  <a href="#notes" data-v="notes"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h4"/></svg>Notes</a>
-</nav>
-<div class="toast" id="toast" role="status"></div>
-
-<script src="config.js"></script>
-<script src="bell.js"></script>
-<script src="books.js"></script>
-<script src="app.js"></script>
 </body>
 </html>

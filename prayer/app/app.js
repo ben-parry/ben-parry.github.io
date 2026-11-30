@@ -3,10 +3,7 @@
 
 /* ---------- small helpers ---------- */
 const $ = id => document.getElementById(id);
-const store = {
-  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
-};
+const store = Store.ls;
 const pad = n => String(n).padStart(2, '0');
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const fromKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
@@ -16,7 +13,6 @@ function toast(msg) {
   const t = $('toast'); t.textContent = msg; t.classList.add('on');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200);
 }
-if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
 /* ---------- views ---------- */
 const VIEWS = ['pray', 'read', 'notes'];
@@ -42,7 +38,7 @@ const LADDERS = {
   intervalStrikes: [1, 2, 3, 4, 5, 6, 7, 8, 9],
   endStrikes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
 };
-const DEFAULTS = { duration: 20, warmup: 15, startStrikes: 3, interval: 0, intervalStrikes: 1, endStrikes: 3 };
+const DEFAULTS = { duration: 20, warmup: 15, startStrikes: 3, interval: 0, intervalStrikes: 1, endStrikes: 3, bell: 'tower' };
 const cfg = Object.assign({}, DEFAULTS, store.get('timer', {}));
 const GAP = 4.5; // seconds between strikes, a slow toll
 
@@ -69,6 +65,19 @@ function renderSettings() {
   document.querySelector('[data-k="intervalStrikes"]').closest('li').style.opacity = iv ? .45 : 1;
   if (!session) $('clock').textContent = fmtClock(cfg.duration * 60);
 }
+function renderBells() {
+  $('bells').innerHTML = Object.entries(Bell.PROFILES).map(([id, p]) =>
+    `<button role="radio" aria-checked="${cfg.bell === id}" data-bell="${id}"><b>${p.name}</b><span>${p.note}</span></button>`).join('');
+}
+$('bells').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  cfg.bell = b.dataset.bell; store.set('timer', cfg); renderBells();
+});
+const cfgOpen = open => {
+  $('cfgpanel').hidden = !open; $('cfgtoggle').setAttribute('aria-expanded', open); store.set('cfgOpen', open);
+};
+$('cfgtoggle').addEventListener('click', () => cfgOpen($('cfgpanel').hidden));
+cfgOpen(store.get('cfgOpen', false));
 document.querySelectorAll('.step').forEach(el => {
   const k = el.dataset.k;
   const [minus, plus] = el.querySelectorAll('button');
@@ -85,15 +94,20 @@ document.querySelectorAll('.step').forEach(el => {
 
 /* audio */
 let ctx = null, bellBuf = null, session = null, wakeLock = null;
+const bellBufs = {};
 async function audio() {
   if (!ctx) {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
     const AC = window.AudioContext || window.webkitAudioContext;
     ctx = new AC();
-    const data = Bell.render(ctx.sampleRate);
-    bellBuf = ctx.createBuffer(1, data.length, ctx.sampleRate);
-    bellBuf.getChannelData(0).set(data);
   }
+  if (!bellBufs[cfg.bell]) {
+    const data = Bell.render(ctx.sampleRate, { bell: cfg.bell });
+    const b = ctx.createBuffer(1, data.length, ctx.sampleRate);
+    b.getChannelData(0).set(data);
+    bellBufs[cfg.bell] = b;
+  }
+  bellBuf = bellBufs[cfg.bell];
   if (ctx.state !== 'running') { try { await ctx.resume(); } catch {} }
   return ctx;
 }
@@ -142,7 +156,7 @@ async function lockScreenOn() {
 async function begin() {
   await audio();
   const out = ctx.createGain(); out.connect(ctx.destination);
-  session = { plan: plan(), out, sources: [], t0: ctx.currentTime + 0.15, wall0: Date.now(), pausedMs: 0, pausedAt: 0, done: false };
+  session = { plan: plan(), out, sources: [], t0: ctx.currentTime + 0.15, wall0: Date.now(), started: new Date(), pausedMs: 0, pausedAt: 0, done: false };
   session.keep = keepAlive();
   scheduleFrom(0);
   document.body.classList.add('sitting');
@@ -173,11 +187,12 @@ function tick() {
   }
   if (!session.done) requestAnimationFrame(() => setTimeout(tick, 200));
 }
+const hhmm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 function logSitting(minutes) {
   if (minutes < 1) return;
-  const log = store.get('sittings', []);
-  log.push({ d: dayKey(), m: Math.round(minutes) });
-  store.set('sittings', log.slice(-500));
+  const st = session ? session.started : new Date();
+  Store.addSession({ id: String(st.getTime()), start: `${dayKey(st)}T${hhmm(st)}`, minutes: Math.round(minutes),
+    planned: cfg.duration, bell: cfg.bell }).catch(() => {});
   renderLog();
 }
 function finish() {
@@ -247,12 +262,11 @@ document.addEventListener('pointerdown', () => {
   if (session && !session.done && !session.pausedAt && ctx.state !== 'running') resync();
 });
 function renderLog() {
-  const log = store.get('sittings', []);
   const since = new Date(); since.setDate(since.getDate() - 6); const sk = dayKey(since);
-  const week = log.filter(x => x.d >= sk);
-  const mins = week.reduce((a, x) => a + x.m, 0);
+  const week = Store.Data.sessions.filter(x => x.start.slice(0, 10) >= sk);
+  const mins = week.reduce((a, x) => a + x.minutes, 0);
   $('log').textContent = week.length
-    ? `This week: ${week.length} ${week.length === 1 ? 'sitting' : 'sittings'}, ${mins} minutes.`
+    ? `This week: ${week.length} ${week.length === 1 ? 'sitting' : 'sittings'}, ${mins} ${mins === 1 ? 'minute' : 'minutes'}.`
     : '';
 }
 
@@ -263,7 +277,10 @@ const Reader = (() => {
   const B = window.BOOKS;
   const st = Object.assign({ b: 42, c: 1, size: 19 }, store.get('reader', {}));
   let loadedRef = null, testament = st.b < OT_COUNT ? 'ot' : 'nt', openBook = st.b;
-  const key = () => store.get('esvKey', '') || (window.PRAYER_CONFIG && PRAYER_CONFIG.esvKey) || '';
+  const C = window.PRAYER_CONFIG || {};
+  const key = () => store.get('esvKey', '') || C.esvKey || '';
+  const proxy = () => C.esvProxy || '';
+  const canRead = () => !!(proxy() || key());
   const refOf = (b, c) => B[b][1] === 1 ? B[b][0] : `${b === 18 ? 'Psalm' : B[b][0]} ${c}`;
   const save = () => store.set('reader', st);
 
@@ -295,7 +312,8 @@ const Reader = (() => {
     $('ref').textContent = ref;
     $('prev').style.visibility = st.b === 0 && st.c === 1 ? 'hidden' : 'visible';
     $('next').style.visibility = st.b === B.length - 1 && st.c === B[st.b][1] ? 'hidden' : 'visible';
-    if (!key()) { $('keysetup').hidden = false; $('text').innerHTML = ''; $('chapnav').hidden = true; return; }
+    $('keychangewrap').hidden = !!proxy();
+    if (!canRead()) { $('keysetup').hidden = false; $('text').innerHTML = ''; $('chapnav').hidden = true; return; }
     $('keysetup').hidden = true; $('chapnav').hidden = false;
     if (loadedRef === ref && !force) return;
     const cached = cacheGet(ref);
@@ -309,8 +327,11 @@ const Reader = (() => {
       'include-book-titles': 'false', 'wrapping-div': 'false', 'include-crossrefs': 'false'
     });
     try {
-      const r = await fetch('https://api.esv.org/v3/passage/html/?' + q, { headers: { Authorization: 'Token ' + key() } });
-      if (r.status === 401 || r.status === 403) {
+      // with a personal key, ask Crossway directly; otherwise use the app's small ESV server
+      const r = key()
+        ? await fetch('https://api.esv.org/v3/passage/html/?' + q, { headers: { Authorization: 'Token ' + key() } })
+        : await fetch(proxy() + '?' + q);
+      if (key() && (r.status === 401 || r.status === 403)) {
         $('text').innerHTML = '<p>The ESV key was not accepted. Please check it below.</p>';
         $('keysetup').hidden = false; loadedRef = null; return;
       }
@@ -374,7 +395,7 @@ const Reader = (() => {
   $('seg-nt').addEventListener('click', () => { testament = 'nt'; openBook = -1; renderBooks(); $('sheet').scrollTo(0, 0); });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') closeSheet();
-    if (!$('v-read').classList.contains('on') || $('sheet').classList.contains('on') || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    if (!$('v-read').classList.contains('on') || $('bible').hidden || $('sheet').classList.contains('on') || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
     if (e.key === 'ArrowLeft') step(-1);
     if (e.key === 'ArrowRight') step(1);
   });
@@ -393,63 +414,109 @@ const Reader = (() => {
   let scT;
   window.addEventListener('scroll', () => {
     $('readbar').classList.toggle('lined', window.scrollY > 4);
-    if (!$('v-read').classList.contains('on')) return;
+    if (!$('v-read').classList.contains('on') || $('bible').hidden) return;
     clearTimeout(scT); scT = setTimeout(() => { st.scroll = Math.round(window.scrollY); save(); }, 300);
   }, { passive: true });
 
+  /* the second section: the Prayer Book for today */
+  let section = store.get('readSection', 'bible'), office = null, officeDay = null;
+  function setSection(x) {
+    section = x; store.set('readSection', x);
+    $('rs-bible').classList.toggle('on', x === 'bible'); $('rs-bcp').classList.toggle('on', x === 'bcp');
+    $('bible').hidden = x !== 'bible'; $('bcp').hidden = x !== 'bcp';
+    if (x === 'bible') load(); else openOffice();
+  }
+  async function openOffice(force) {
+    const now = new Date(), k = dayKey(now);
+    if (!office || officeDay !== k) office = now.getHours() < 14 ? 'morning' : 'evening';
+    if (!force && officeDay === k && $('office').dataset.office === office) return;
+    officeDay = k;
+    $('of-m').classList.toggle('on', office === 'morning'); $('of-e').classList.toggle('on', office === 'evening');
+    $('bcp-title').textContent = office === 'morning' ? 'Morning Prayer' : 'Evening Prayer';
+    $('bcp-date').textContent = longDate(now);
+    $('office').innerHTML = '<p class="muted">Opening…</p>';
+    try {
+      const r = await BCP.render($('office'), now, office);
+      $('office').dataset.office = office;
+      $('bcp-day').textContent = r.title.length ? r.title.join(' · ') : `Collect: ${r.collects.map(c => c.name).join(', ')}`;
+    } catch {
+      $('office').innerHTML = '<p>The Prayer Book could not be opened. Please check your connection and try again.</p>';
+      $('office').dataset.office = '';
+    }
+  }
+  $('rs-bible').addEventListener('click', () => setSection('bible'));
+  $('rs-bcp').addEventListener('click', () => { setSection('bcp'); window.scrollTo(0, 0); });
+  $('of-m').addEventListener('click', () => { office = 'morning'; openOffice(true); });
+  $('of-e').addEventListener('click', () => { office = 'evening'; openOffice(true); });
+
   applySize();
-  return { open: () => load(), savedScroll: () => st.scroll || 0 };
+  return { open: () => setSection(section), savedScroll: () => section === 'bible' ? (st.scroll || 0) : 0 };
 })();
 
 /* =====================================================
    NOTES: one page for each day
    ===================================================== */
 const Notes = (() => {
-  let notes = store.get('notes', {});
+  const N = () => Store.Data.notes;
   let today = dayKey(), current = today, saveT;
+  const sessionsOn = k => Store.Data.sessions.filter(x => x.start.slice(0, 10) === k);
+  const prayedLine = k => {
+    const s = sessionsOn(k); if (!s.length) return '';
+    const m = s.reduce((a, x) => a + x.minutes, 0);
+    return `Prayed ${s.length === 1 ? 'once' : s.length + ' times'}, ${m} ${m === 1 ? 'minute' : 'minutes'}`;
+  };
+  const escH = t => t.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   function render() {
     const d = fromKey(current);
     $('note-h').textContent = longDate(d);
     $('note-sub').textContent = current === today ? 'Today' : '';
+    $('prayed').textContent = prayedLine(current);
     $('totoday').hidden = current === today;
-    $('note').value = notes[current] || '';
+    $('note').value = N()[current] || '';
     $('saved').textContent = '';
     grow();
-    const days = Object.keys(notes).filter(k => k !== current && notes[k].trim()).sort().reverse();
+    const keys = new Set([...Object.keys(N()), ...Store.Data.sessions.map(x => x.start.slice(0, 10))]);
+    const days = [...keys].filter(k => k !== current && ((N()[k] || '').trim() || sessionsOn(k).length)).sort().reverse();
     $('noentries').hidden = days.length > 0;
     $('entries').innerHTML = days.map(k => {
-      const first = notes[k].trim().split('\n')[0].replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-      return `<li><button data-k="${k}"><span class="d">${longDate(fromKey(k))}</span><span class="p">${first}</span></button></li>`;
+      const first = escH((N()[k] || '').trim().split('\n')[0]);
+      const p = prayedLine(k);
+      return `<li><button data-k="${k}"><span class="d">${longDate(fromKey(k))}</span><span class="p">${[p, first].filter(Boolean).join(' · ')}</span></button></li>`;
     }).join('');
   }
   function grow() { const t = $('note'); t.style.height = 'auto'; t.style.height = Math.max(t.scrollHeight, window.innerHeight * 0.46) + 'px'; }
-  function persist() {
+  async function persist() {
     const v = $('note').value;
-    if (v.trim()) notes[current] = v; else delete notes[current];
-    store.set('notes', notes);
-    $('saved').textContent = 'Saved';
+    if ((N()[current] || '') === v) return;
+    try { await Store.saveNote(current, v); $('saved').textContent = 'Saved'; }
+    catch { $('saved').textContent = 'Could not save. Please try again.'; }
   }
   $('note').addEventListener('input', () => { grow(); $('saved').textContent = ''; clearTimeout(saveT); saveT = setTimeout(persist, 400); });
   $('note').addEventListener('blur', () => { clearTimeout(saveT); persist(); });
-  $('entries').addEventListener('click', e => {
+  $('entries').addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return;
-    clearTimeout(saveT); persist();
+    clearTimeout(saveT); await persist();
     current = b.dataset.k; render(); window.scrollTo(0, 0);
   });
-  $('totoday').addEventListener('click', () => { clearTimeout(saveT); persist(); current = today; render(); });
+  $('totoday').addEventListener('click', async () => { clearTimeout(saveT); await persist(); current = today; render(); });
 
   function csv() {
     const q = s => '"' + String(s).replace(/"/g, '""') + '"';
-    const rows = Object.keys(notes).filter(k => notes[k].trim()).sort().map(k => `${k},${q(notes[k].replace(/\r?\n/g, '\r\n'))}`);
-    return '﻿' + ['Date,Note', ...rows].join('\r\n') + '\r\n';
+    const keys = new Set([...Object.keys(N()), ...Store.Data.sessions.map(x => x.start.slice(0, 10))]);
+    const rows = [...keys].sort().map(k => {
+      const s = sessionsOn(k);
+      const times = s.map(x => `${x.start.slice(11, 16) || 'time not kept'} (${x.minutes} min)`).join('; ');
+      return [k, s.length, s.reduce((a, x) => a + x.minutes, 0), q(times), q((N()[k] || '').replace(/\r?\n/g, '\r\n'))].join(',');
+    });
+    return '\ufeff' + ['Date,Prayer sessions,Minutes prayed,Session times,Note', ...rows].join('\r\n') + '\r\n';
   }
   $('export').addEventListener('click', async () => {
-    clearTimeout(saveT); persist();
-    if (!Object.keys(notes).length) { toast('There are no notes yet'); return; }
-    const name = `prayer-notes-${today}.csv`;
+    clearTimeout(saveT); await persist();
+    if (!Object.keys(N()).length && !Store.Data.sessions.length) { toast('There is nothing to download yet'); return; }
+    const name = `prayer-record-${today}.csv`;
     const file = new File([csv()], name, { type: 'text/csv' });
     try {
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Prayer notes' }); return; }
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Prayer record' }); return; }
     } catch (e) { if (e.name === 'AbortError') return; }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(file); a.download = name;
@@ -460,12 +527,19 @@ const Notes = (() => {
     const k = dayKey();
     if (k !== today) { const wasToday = current === today; today = k; if (wasToday) current = today; if ($('v-notes').classList.contains('on')) render(); }
   }
-  return { open() { rollDay(); current = today; notes = store.get('notes', {}); render(); }, rollDay };
+  async function storageNote() {
+    const p = await Store.persisted();
+    $('storenote').textContent = Store.usingFallback
+      ? 'Notes are kept in this browser’s basic storage. Download a copy from time to time.'
+      : p ? 'Notes and prayer times are kept safely on this device. Download a copy from time to time as a backup.'
+          : 'Notes and prayer times are kept on this device. Download a copy from time to time as a backup.';
+  }
+  return { open() { rollDay(); current = today; render(); storageNote(); }, rollDay };
 })();
 
 /* ---------- start ---------- */
 renderSettings();
-renderLog();
-show(location.hash.slice(1));
+renderBells();
+Store.init().then(() => { renderLog(); show(location.hash.slice(1)); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
