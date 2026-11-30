@@ -21,7 +21,10 @@
 
   <!-- ================= PRAY ================= -->
   <section class="view" id="v-pray" aria-labelledby="pray-h">
-    <h1 id="pray-h" class="setup-only">Be still</h1>
+    <div class="tophead setup-only">
+      <h1 id="pray-h">Be still</h1>
+      <button class="me" id="mebtn" aria-label="Your account" hidden></button>
+    </div>
     <p class="sub setup-only">“Be still, and know that I am God.” Psalm 46:10</p>
 
     <div class="clock" id="clock" aria-live="off">20:00</div>
@@ -129,11 +132,79 @@
   </div>
 </div>
 
+
+<!-- account: sign in and profile -->
+<div class="sheet acct" id="acct" role="dialog" aria-modal="true" aria-labelledby="acct-h">
+  <div class="sheet-in">
+    <div class="sheet-head"><span></span><button class="link" id="acctclose">Not now</button></div>
+
+    <form class="step-screen" id="s-email" novalidate>
+      <p class="muted small">Step 1 of 4</p>
+      <h1 id="acct-h">Sign in</h1>
+      <p>Enter your email. We will send you a six-digit code. There is no password to remember, and you stay signed in on this device.</p>
+      <label class="flabel" for="f-email">Email</label>
+      <input class="field" id="f-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required>
+      <p class="ferr" id="e-email" role="alert"></p>
+      <button class="btn solid" type="submit">Send code</button>
+      <p class="muted small fine">Your notes and prayer times will be kept with your account and shown on each device where you sign in.</p>
+    </form>
+
+    <form class="step-screen" id="s-code" hidden novalidate>
+      <p class="muted small">Step 2 of 4</p>
+      <h1>Enter the code</h1>
+      <p>We sent a code to <b id="code-to"></b>. It works for ten minutes.</p>
+      <label class="flabel" for="f-code">Six-digit code</label>
+      <input class="field code" id="f-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" required>
+      <p class="ferr" id="e-code" role="alert"></p>
+      <button class="btn solid" type="submit">Continue</button>
+      <div class="row"><button class="link" type="button" id="resend">Send a new code</button><button class="link" type="button" id="backemail">Use another email</button></div>
+    </form>
+
+    <form class="step-screen" id="s-name" hidden novalidate>
+      <p class="muted small">Step 3 of 4</p>
+      <h1>Your name</h1>
+      <p class="public"><b>This name is public.</b> Other people who use the app may see it. Please choose a name you are comfortable sharing, such as your first name.</p>
+      <label class="flabel" for="f-name">Name</label>
+      <input class="field" id="f-name" autocomplete="nickname" maxlength="40" required>
+      <p class="ferr" id="e-name" role="alert"></p>
+      <button class="btn solid" type="submit">Continue</button>
+    </form>
+
+    <div class="step-screen" id="s-pic" hidden>
+      <p class="muted small" id="pic-step">Step 4 of 4</p>
+      <h1>A picture</h1>
+      <p>This is optional. Upload your own, or choose one of the saints below. Like your name, your picture is public.</p>
+      <div class="row"><label class="btn" for="f-file">Upload a picture</label><input id="f-file" type="file" accept="image/*" hidden></div>
+      <p class="ferr" id="e-pic" role="alert"></p>
+      <div class="saints" id="saints" role="radiogroup" aria-label="Saints"></div>
+      <p class="muted small" id="saint-credit"></p>
+      <div class="row stick"><button class="btn solid" id="picdone">Done</button><button class="link" id="picskip">Skip for now</button></div>
+    </div>
+
+    <div class="step-screen" id="s-profile" hidden>
+      <div class="prof">
+        <span class="me big" id="prof-pic"></span>
+        <div><h1 id="prof-name"></h1><p class="muted" id="prof-email"></p></div>
+      </div>
+      <p class="muted small" id="prof-sync"></p>
+      <div class="row"><button class="btn" id="editname">Change name</button><button class="btn" id="editpic">Change picture</button></div>
+      <hr>
+      <div class="row"><button class="btn quiet" id="signout">Sign out</button></div>
+      <p class="muted small">Signing out keeps a copy of your notes on this device. <button class="link" id="signoutclear">Sign out and remove them from this device</button></p>
+      <hr>
+      <button class="link danger" id="delacct">Delete my account</button>
+      <div id="delconfirm" hidden>
+        <p>This removes your account, notes, prayer times and picture from the server for good. The copy on this device stays.</p>
+        <div class="row"><button class="btn solid dangerbtn" id="delyes">Delete my account</button><button class="link" id="delno">Keep it</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <nav class="tabs" aria-label="Sections">
   <a href="#pray" data-v="pray"><svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M12 2.8V19M5.2 9H18.8"/>
-    <path d="M9.4 22h5.2"/>
-    <path class="accent" d="M12 7.4 13.6 9 12 10.6 10.4 9Z"/>
+    <path class="accent foot" d="M9.2 22h5.6"/>
   </svg><span>Pray</span></a>
   <a href="#read" data-v="read"><svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M12 6.6C9.8 5.1 6.8 4.7 3.4 5.1v13.4c3.4-.4 6.4 0 8.6 1.5 2.2-1.5 5.2-1.9 8.6-1.5V5.1c-3.4-.4-6.4 0-8.6 1.5ZM12 6.6V20"/>
@@ -153,5 +224,6 @@
 <script src="bell.js"></script>
 <script src="books.js"></script>
 <script src="app.js"></script>
+<script src="account.js"></script>
 </body>
 </html>

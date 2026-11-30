@@ -279,7 +279,7 @@ const Reader = (() => {
   let loadedRef = null, testament = st.b < OT_COUNT ? 'ot' : 'nt', openBook = st.b;
   const C = window.PRAYER_CONFIG || {};
   const key = () => store.get('esvKey', '') || C.esvKey || '';
-  const proxy = () => C.esvProxy || '';
+  const proxy = () => C.api ? C.api.replace(/\/+$/, '') + '/esv' : (C.esvProxy || '');
   const canRead = () => !!(proxy() || key());
   const refOf = (b, c) => B[b][1] === 1 ? B[b][0] : `${b === 18 ? 'Psalm' : B[b][0]} ${c}`;
   const save = () => store.set('reader', st);
@@ -528,8 +528,10 @@ const Notes = (() => {
     const k = dayKey();
     if (k !== today) { const wasToday = current === today; today = k; if (wasToday) current = today; if ($('v-notes').classList.contains('on')) render(); }
   }
+  Store.onChange(() => { if ($('v-notes').classList.contains('on') && document.activeElement !== $('note')) render(); renderLog(); });
   async function storageNote() {
     const p = await Store.persisted();
+    if (Store.Auth.token) { $('storenote').textContent = 'Notes and prayer times are kept with your account and synced across your devices.'; return; }
     $('storenote').textContent = Store.usingFallback
       ? 'Notes are kept in this browser’s basic storage. Download a copy from time to time.'
       : p ? 'Notes and prayer times are kept safely on this device. Download a copy from time to time as a backup.'

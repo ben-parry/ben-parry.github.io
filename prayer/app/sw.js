@@ -1,7 +1,7 @@
 // Keeps the app itself available without a connection.
 // Scripture is never stored here; Crossway's terms limit caching of ESV text.
-const CACHE = 'prayer-app-v4';
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'bell.js', 'books.js', 'config.js', 'store.js', 'bcp.js', 'manifest.webmanifest',
+const CACHE = 'prayer-app-v5';
+const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'bell.js', 'books.js', 'config.js', 'store.js', 'bcp.js', 'account.js', 'manifest.webmanifest',
   'bcp/office.json', 'bcp/psalter.json', 'fonts/fonts.css', 'fonts/stix-two-math-latin-400-normal.woff2',
   'fonts/stix-two-text-latin-400-italic.woff2', 'fonts/stix-two-text-latin-500-normal.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
@@ -14,7 +14,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
-  if (url.hostname === 'api.esv.org' || url.hostname.endsWith('workers.dev')) return; // scripture always from the network
+  if (url.hostname === 'api.esv.org' || url.hostname.endsWith('workers.dev') || (self.PRAYER_API && url.href.startsWith(self.PRAYER_API))) return; // scripture always from the network
   if (url.origin === location.origin && url.pathname.startsWith(new URL('./', self.location).pathname)) {
     // network first, so updates arrive; cache when offline
     e.respondWith(fetch(e.request).then(r => {
