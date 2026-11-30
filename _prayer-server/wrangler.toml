@@ -1,0 +1,22 @@
+name = "prayer-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+APP_ORIGINS = "https://www.benparry.ca,https://benparry.ca,https://ben-parry.github.io"
+MAIL_FROM = "Prayer <prayer@benparry.ca>"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "prayer"
+database_id = "00000000-0000-0000-0000-000000000000"   # filled in at deploy
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "AVATARS"
+bucket_name = "prayer-avatars"
+
+# Secrets (set with `wrangler secret put`, never in this file):
+#   ESV_KEY      Crossway ESV API key
+#   MAIL_KEY     Resend API key, if Resend sends the sign-in emails
+# Cloudflare Email Service can be used instead by adding a send_email binding named EMAIL.
