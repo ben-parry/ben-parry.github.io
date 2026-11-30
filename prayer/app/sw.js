@@ -1,6 +1,6 @@
 // Keeps the app itself available without a connection.
 // Scripture is never stored here; Crossway's terms limit caching of ESV text.
-const CACHE = 'prayer-app-v3';
+const CACHE = 'prayer-app-v4';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'bell.js', 'books.js', 'config.js', 'store.js', 'bcp.js', 'manifest.webmanifest',
   'bcp/office.json', 'bcp/psalter.json', 'fonts/fonts.css', 'fonts/stix-two-math-latin-400-normal.woff2',
   'fonts/stix-two-text-latin-400-italic.woff2', 'fonts/stix-two-text-latin-500-normal.woff2',

@@ -438,7 +438,8 @@ const Reader = (() => {
     try {
       const r = await BCP.render($('office'), now, office);
       $('office').dataset.office = office;
-      $('bcp-day').textContent = r.title.length ? r.title.join(' · ') : `Collect: ${r.collects.map(c => c.name).join(', ')}`;
+      $('bcp-lit').textContent = r.liturgical;
+      $('bcp-day').textContent = r.saint ? r.saint.replace(/^St\. /, 'Saint ') : '';
     } catch {
       $('office').innerHTML = '<p>Common Prayer could not be opened. Please check your connection and try again.</p>';
       $('office').dataset.office = '';

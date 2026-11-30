@@ -231,6 +231,8 @@ body.sitting nav.tabs { display: none; }
 .readbar { margin-top: 0; }
 #v-read .readbar { margin: 0 -22px; padding-top: max(8px, env(safe-area-inset-top)); }
 .bcphead h1 { margin-top: 10px; }
+.litday { color: var(--rubric); font-size: 15px; font-variant: small-caps; letter-spacing: 0.03em; margin: 4px 0 0; }
+.litday + .muted { margin-top: 2px; }
 .office .rubric { color: var(--rubric); font-style: italic; font-size: 0.8em; line-height: 1.5; margin: 1.4em 0 0.5em; }
 .office h3 { font-variant: small-caps; letter-spacing: 0.02em; font-size: 0.9em; color: var(--ink); margin: 1.8em 0 0.5em; }
 .office h4 { font-style: normal; font-weight: 500; color: var(--ink); font-size: 0.85em; margin: 1.4em 0 0.4em; }

@@ -165,7 +165,14 @@
     if (proper) psalms = proper[key].map(String);
     else psalms = D.cycle[String(Math.min(d, 30))][office];
 
-    return { n, date, office, title, sun, feast, saint, collects, lessons: L, psalms, day: d, isEaster: n === E,
+    // the liturgical day, as the Prayer Book would name it
+    const clean = x => /Palm Sunday/.test(x) ? 'Palm Sunday' : x.replace(/\s*\(.*?\)/, '');
+    const the = x => /^(First|Second|Third|Fourth|Fifth|Sixth|Seventh|Eighth|Ninth|Tenth|Eleventh|Twelfth|Thirteenth|Fourteenth|Fifteenth|Sixteenth|Seventeenth|Eighteenth|Nineteenth|Twentieth|Twenty|Sunday|Epiphany|Circumcision)/.test(x) ? 'the ' + x : x;
+    const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    let liturgical = sun ? clean(sun) : feast ? clean(feast) : `${WD[dow(n)]} after ${the(clean(weekCollect(n)))}`;
+    if (/^the /.test(liturgical)) liturgical = 'The' + liturgical.slice(3);
+    if (sun && !/^(Easter|Whitsunday|Trinity|Palm|Septuagesima|Sexagesima|Quinquagesima|Epiphany)/.test(liturgical)) liturgical = 'The ' + liturgical;
+    return { n, date, office, title, sun, feast, saint, collects, liturgical, lessons: L, psalms, day: d, isEaster: n === E,
       easterWeek: n > E && n <= E + 6, season: advent ? 'Advent' : lent ? 'Lent' : '' };
   }
 
