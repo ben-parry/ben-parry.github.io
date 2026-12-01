@@ -1,6 +1,11 @@
-// The app now lives in ./app/. This retires the first version's offline cache.
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k === 'prayer-v1').map(k => caches.delete(k))))
-    .then(() => self.registration.unregister()));
+// Common Prayer moved to https://common-prayer.app. This worker removes the old offline copy.
+self.addEventListener('install', function () { self.skipWaiting(); });
+self.addEventListener('activate', function (e) {
+  e.waitUntil(
+    caches.keys()
+      .then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); })
+      .then(function () { return self.registration.unregister(); })
+      .then(function () { return self.clients.matchAll({ type: 'window' }); })
+      .then(function (cs) { cs.forEach(function (c) { c.navigate('https://common-prayer.app/'); }); })
+  );
 });
